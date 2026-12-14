@@ -23,31 +23,29 @@ import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import play.api.libs.json.Writes
 
 trait WiremockMethods {
-  def when[T](method: HTTPMethod, uri: String, body: T)(implicit writes: Writes[T]): Mapping = {
+  def when[T](method: HTTPMethod, uri: String, body: T)(implicit writes: Writes[T]): Mapping =
     when(method, uri, Map.empty, body)
-  }
 
-  def when(method: HTTPMethod, uri: String, headers: Map[String, String] = Map.empty): Mapping = {
+  def when(method: HTTPMethod, uri: String, headers: Map[String, String] = Map.empty): Mapping =
     new Mapping(method, uri, headers, None)
-  }
 
-  def when[T](method: HTTPMethod, uri: String, headers: Map[String, String], body: T)(
-      implicit writes: Writes[T]
+  def when[T](method: HTTPMethod, uri: String, headers: Map[String, String], body: T)(implicit
+    writes: Writes[T]
   ): Mapping = {
     val stringBody = writes.writes(body).toString()
     new Mapping(method, uri, headers, Some(stringBody))
   }
   class Mapping(
-      method: HTTPMethod,
-      uri: String,
-      headers: Map[String, String],
-      body: Option[String]
+    method: HTTPMethod,
+    uri: String,
+    headers: Map[String, String],
+    body: Option[String]
   ) {
     private val mapping = {
       val uriMapping = method.wireMockMapping(urlMatching(uri))
 
-      val uriMappingWithHeaders = headers.foldLeft(uriMapping) {
-        case (m, (key, value)) => m.withHeader(key, equalTo(value))
+      val uriMappingWithHeaders = headers.foldLeft(uriMapping) { case (m, (key, value)) =>
+        m.withHeader(key, equalTo(value))
       }
 
       body match {
@@ -66,15 +64,14 @@ trait WiremockMethods {
       thenReturnInternal(status, headers, Some(stringBody))
     }
 
-    def thenReturn(status: Int, headers: Map[String, String] = Map.empty): StubMapping = {
+    def thenReturn(status: Int, headers: Map[String, String] = Map.empty): StubMapping =
       thenReturnInternal(status, headers, None)
-    }
 
     private def thenReturnInternal(status: Int, headers: Map[String, String], body: Option[String]): StubMapping = {
       val response = {
-        val statusResponse = aResponse().withStatus(status)
-        val responseWithHeaders = headers.foldLeft(statusResponse) {
-          case (res, (key, value)) => res.withHeader(key, value)
+        val statusResponse      = aResponse().withStatus(status)
+        val responseWithHeaders = headers.foldLeft(statusResponse) { case (res, (key, value)) =>
+          res.withHeader(key, value)
         }
         body match {
           case Some(extractedBody) => responseWithHeaders.withBody(extractedBody)
@@ -106,4 +103,7 @@ trait WiremockMethods {
     override val wireMockMapping: UrlPattern => MappingBuilder = delete
   }
 
+  case object PATCH extends HTTPMethod {
+    override val wireMockMapping: UrlPattern => MappingBuilder = patch
+  }
 }
